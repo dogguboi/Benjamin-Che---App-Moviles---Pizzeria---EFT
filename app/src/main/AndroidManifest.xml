@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Notificaciones automáticas (Android 13+ las pide al usuario en tiempo de ejecución) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Service en primer plano para el seguimiento de repartos -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Consultar el tipo de red (lo usa el Broadcast Receiver de conectividad) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!--
+        Permiso propio que debe tener otra aplicación para leer el Content Provider de pedidos.
+        protectionLevel="signature": solo apps firmadas con la misma clave (por ejemplo, el sistema
+        de gestión de la pizzería) lo obtienen.
+    -->
+    <permission
+        android:name="com.pizzeria.app.permission.LEER_PEDIDOS"
+        android:description="@string/permiso_leer_pedidos_descripcion"
+        android:label="@string/permiso_leer_pedidos_etiqueta"
+        android:protectionLevel="signature" />
+
+    <application
+        android:name=".PizzeriaApplication"
+        android:allowBackup="false"
+        android:icon="@drawable/ic_logo_pizzeria"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.PizzeriaApp">
+
+        <!--
+            ACCESO: la app parte en el inicio de sesión. Cada pantalla vuelve a revisar la sesión
+            y el rol (personal autorizado o cliente) antes de mostrar datos.
+        -->
+        <activity
+            android:name=".ui.acceso.LoginActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".ui.acceso.RecuperarActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.acceso.RegistroActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- PERSONAL AUTORIZADO -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.pedidos.PedidosActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.pedidos.PedidoFormActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.clientes.ClientesActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.clientes.ClienteFormActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.clientes.ClienteDetalleActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.repartidores.RepartidoresActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.historial.HistorialActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.promociones.PromocionesActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- CLIENTES -->
+        <activity
+            android:name=".ui.portal.PortalClienteActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!--
+            INTENT FILTER: el detalle de un pedido se puede abrir desde un enlace externo,
+            por ejemplo pizzeria://pedido/P-003 (mensaje, correo o navegador). Exige sesión.
+        -->
+        <activity
+            android:name=".ui.pedidos.PedidoDetalleActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="pedido"
+                    android:scheme="pizzeria" />
+            </intent-filter>
+        </activity>
+
+        <!-- SERVICE en primer plano: seguimiento del reparto ("en camino", "por llegar", "entregado") -->
+        <service
+            android:name=".componentes.SeguimientoPedidosService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- CONTENT PROVIDER: comparte los pedidos con otras apps que tengan el permiso LEER_PEDIDOS -->
+        <provider
+            android:name=".componentes.PedidosProvider"
+            android:authorities="com.pizzeria.app.provider"
+            android:exported="true"
+            android:readPermission="com.pizzeria.app.permission.LEER_PEDIDOS" />
+
+        <!--
+            BROADCAST RECEIVER: ConectividadReceiver se registra en PizzeriaApplication con su
+            IntentFilter (CONNECTIVITY_ACTION y AIRPLANE_MODE). No se declara aquí porque, desde
+            Android 7, los cambios de conectividad solo llegan a receptores registrados en ejecución.
+        -->
+    </application>
+
+</manifest>
